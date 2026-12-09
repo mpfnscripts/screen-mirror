@@ -1,0 +1,12 @@
+# Xcode / build output
+ios/build/
+ios/Payload/
+ios/*.ipa
+ios/*.xcodeproj/
+DerivedData/
+# Python / PyInstaller
+__pycache__/
+windows/build/
+windows/dist/
+*.spec
+.DS_Store

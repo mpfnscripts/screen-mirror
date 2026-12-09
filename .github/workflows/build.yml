@@ -1,0 +1,54 @@
+name: Build PhoneMirror
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    name: iPhone app (unsigned IPA)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build
+        working-directory: ios
+        run: |
+          xcodebuild -project PhoneMirror.xcodeproj -target PhoneMirror \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/PhoneMirror.app Payload/
+          ls Payload/PhoneMirror.app/PlugIns
+          zip -qry PhoneMirror.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneMirror-ipa
+          path: ios/PhoneMirror.ipa
+
+  exe:
+    name: Windows viewer (PhoneMirror.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build exe
+        working-directory: windows
+        run: |
+          pip install pillow pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --name PhoneMirror --icon icon.ico --add-data "icon.ico;." phonemirror.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneMirror-exe
+          path: windows/dist/PhoneMirror.exe
